@@ -1,0 +1,21 @@
+{
+  "name": "factornimbus-backend",
+  "version": "1.0.0",
+  "description": "Backend de Factornimbus: conecta la estación Ambient Weather WS-5000 con la app móvil en tiempo real",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5",
+    "socket.io-client": "^4.7.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}
