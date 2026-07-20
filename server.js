@@ -127,6 +127,42 @@ app.get('/health', (req, res) => {
 });
 
 // ---------------------------------------------------------------
+// 3b) Historial de una estación puntual (para gráficos)
+//     Ambient Weather guarda lecturas cada ~5 minutos. Con limit=288
+//     traemos aprox. las últimas 24 horas.
+//     GET /api/history/AA:BB:CC:DD:EE:FF?limit=288
+// ---------------------------------------------------------------
+const historyCache = {}; // { macAddress: { data: [...], fetchedAt: timestamp } }
+const HISTORY_CACHE_MS = 5 * 60 * 1000; // 5 minutos
+
+app.get('/api/history/:macAddress', async (req, res) => {
+  const { macAddress } = req.params;
+  const limit = Math.min(parseInt(req.query.limit, 10) || 288, 288);
+
+  const cached = historyCache[macAddress];
+  if (cached && Date.now() - cached.fetchedAt < HISTORY_CACHE_MS) {
+    return res.json({ macAddress, history: cached.data, cached: true });
+  }
+
+  try {
+    const response = await axios.get(
+      `https://api.ambientweather.net/v1/devices/${macAddress}`,
+      { params: { apiKey: API_KEY, applicationKey: APPLICATION_KEY, limit } }
+    );
+    const history = Array.isArray(response.data) ? response.data : [];
+    historyCache[macAddress] = { data: history, fetchedAt: Date.now() };
+    res.json({ macAddress, history, cached: false });
+  } catch (err) {
+    console.error('[Factornimbus] Error obteniendo historial:', err.message);
+    // Si falla pero tenemos algo viejo en cache, devolvemos eso antes que nada
+    if (cached) {
+      return res.json({ macAddress, history: cached.data, cached: true, stale: true });
+    }
+    res.status(500).json({ error: 'No se pudo obtener el historial' });
+  }
+});
+
+// ---------------------------------------------------------------
 // 4) Conexiones desde la app móvil
 // ---------------------------------------------------------------
 io.on('connection', (socket) => {
@@ -141,3 +177,4 @@ io.on('connection', (socket) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`[Factornimbus] Backend corriendo en el puerto ${PORT}`);
 });
+
